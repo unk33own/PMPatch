@@ -7,7 +7,10 @@ plugins {
 
 android {
     namespace 'com.v7878.hooks.pmpatch'
-    compileSdk 36
+    // AndroidVMTools fork + PanamaPort AARs require compileSdk >= 37.
+    compileSdk {
+        version = release(37)
+    }
 
     defaultConfig {
         minSdk 26
