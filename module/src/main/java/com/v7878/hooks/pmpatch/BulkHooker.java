@@ -1,7 +1,7 @@
 package com.v7878.hooks.pmpatch;
 
 import static com.v7878.hooks.pmpatch.Main.TAG;
-import static com.v7878.unsafe.Reflection.getHiddenExecutables;
+import static com.v7878.unsafe.Reflection.getDeclaredExecutables;
 
 import android.util.Log;
 
@@ -43,7 +43,7 @@ public class BulkHooker {
                 Log.e(TAG, String.format("Class %s not found", entry.getKey()));
                 continue;
             }
-            var executables = getHiddenExecutables(clazz);
+            var executables = getDeclaredExecutables(clazz);
             var elements = entry.getValue();
             var matches = new int[elements.size()];
             for (var executable : executables) {

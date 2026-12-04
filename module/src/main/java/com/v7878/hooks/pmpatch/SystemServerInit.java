@@ -2,7 +2,7 @@ package com.v7878.hooks.pmpatch;
 
 import static android.os.Build.VERSION.SDK_INT;
 import static com.v7878.hooks.pmpatch.Main.TAG;
-import static com.v7878.unsafe.Reflection.getHiddenMethod;
+import static com.v7878.unsafe.Reflection.getDeclaredMethod;
 
 import android.util.Log;
 
@@ -30,7 +30,7 @@ public class SystemServerInit {
         Class<?> init_class = ClassUtils.sysClass(RUNTIME_INIT);
 
         String method_name = SDK_INT == 26 ? "invokeStaticMain" : "findStaticMain";
-        var method = getHiddenMethod(init_class, method_name,
+        var method = getDeclaredMethod(init_class, method_name,
                 String.class, String[].class, ClassLoader.class);
 
         Hooks.hook(method, EntryPointType.CURRENT, (original, frame) -> {
