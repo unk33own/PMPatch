@@ -22,12 +22,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Unpinned on purpose: always build against the fork's latest default branch, so a
+      # re-run picks up upstream ART fixes. The step below logs which commit was used.
       - name: Checkout AndroidVMTools
         uses: actions/checkout@v4
         with:
-          repository: vova7878/AndroidVMTools
-          ref: 335b118dbb32a15117500c5f4ced1666ad20258f
+          repository: aerath-stuff/AndroidVMTools
           path: external/AndroidVMTools
+
+      - name: Show AndroidVMTools version
+        run: |
+          git -C external/AndroidVMTools log -1 --format='AndroidVMTools %H (%cs) %s'
+          grep -E '^panama' external/AndroidVMTools/gradle/libs.versions.toml
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -40,10 +46,13 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # Default is "tools platform-tools"; the legacy "tools" package no longer exists.
+          packages: platform-tools
 
       - name: Install Android platform
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0"
 
       - name: Build release variant
         run: |

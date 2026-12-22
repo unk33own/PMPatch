@@ -1,6 +1,6 @@
 package com.v7878.hooks.pmpatch;
 
-import static com.v7878.unsafe.Reflection.getHiddenMethod;
+import static com.v7878.unsafe.Reflection.getDeclaredMethod;
 import static com.v7878.unsafe.access.AccessLinker.ExecutableAccessKind.VIRTUAL;
 import static com.v7878.unsafe.access.AccessLinker.FieldAccess;
 import static com.v7878.unsafe.access.AccessLinker.FieldAccessKind.INSTANCE_GETTER;
@@ -48,7 +48,7 @@ public class ApplicationInit {
     @DoNotShrink
     public static void init() {
         Class<?> apk_class = ClassUtils.sysClass(LOADED_APK);
-        Method target = getHiddenMethod(apk_class,
+        Method target = getDeclaredMethod(apk_class,
                 "createOrUpdateClassLoaderLocked", List.class);
 
         Hooks.hook(target, EntryPointType.CURRENT, (original, frame) -> {
