@@ -59,6 +59,15 @@ public class HTF {
         return false;
     }
 
+    static boolean isInStack(String[] methodPrefixes) {
+        for (var element : Thread.currentThread().getStackTrace()) {
+            if (startsWithAny(methodPrefixes, element.getMethodName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // leaves the return slot at its default, like NOP - unlike a null constant,
     // which would blow up on a primitive return type
     private static final Object NO_VALUE = new Object();

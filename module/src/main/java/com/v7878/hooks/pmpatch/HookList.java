@@ -24,7 +24,7 @@ public class HookList {
             CERT_CAPABILITY_AUTH
     };
 
-    private static final String[] PM_INSTALL_STACK = {
+    static final String[] PM_INSTALL_STACK = {
             "collectCertificates",
             "assertApkConsistent",
             "assertPackageConsistent",
@@ -118,6 +118,24 @@ public class HookList {
             var install_signature_capability = HTF.constantByStackPrefixExceptIntArg(
                     true, 2, CERT_CAPABILITY_EXCLUDED, PM_INSTALL_STACK, PM_RECONCILE_STACK);
 
+            if (SDK_INT <= 27) {
+                // Android 8.x stores signatures directly on Package and has no ApkSignatureVerifier.
+                hooks.addExact(UnsignedApkSupport.legacyCollectCertificates(),
+                        "android.content.pm.PackageParser", "collectCertificates", "void",
+                        "android.content.pm.PackageParser$Package", "int");
+            } else if (SDK_INT >= 33) {
+                // Android 13+ reports verification failures through ParseResult.
+                hooks.addExact(UnsignedApkSupport.modernVerifier(),
+                        "android.util.apk.ApkSignatureVerifier", "verify",
+                        "android.content.pm.parsing.result.ParseResult",
+                        "android.content.pm.parsing.result.ParseInput", "java.lang.String", "int");
+            } else {
+                // Android 9-12 throw PackageParserException from this verifier.
+                hooks.addExact(UnsignedApkSupport.legacyVerifier(),
+                        "android.util.apk.ApkSignatureVerifier", "verify",
+                        "android.content.pm.PackageParser$SigningDetails", "java.lang.String", "int");
+            }
+
             {
                 if (SDK_INT >= 28) {
                     // 28 - >>
@@ -194,7 +212,10 @@ public class HookList {
                 HookTransformer verity_digest = (original, frame) -> {
                     HTF.printStackTrace(frame);
                     byte[] data = frame.accessor().getReference(0);
-                    frame.accessor().setValue(RETURN_VALUE_IDX, Arrays.copyOfRange(data, 0, 32));
+                    // A missing digest is expected for unsigned APKs; this hook bypasses its
+                    // integrity check, so return a placeholder instead of dereferencing null.
+                    frame.accessor().setValue(RETURN_VALUE_IDX,
+                            data == null ? new byte[32] : Arrays.copyOfRange(data, 0, 32));
                 };
 
                 hooks.addAll(install_nop, "android.util.apk.ApkSigningBlockUtils", "verifyIntegrityFor1MbChunkBasedAlgorithm");
