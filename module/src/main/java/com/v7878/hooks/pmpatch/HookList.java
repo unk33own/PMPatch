@@ -168,9 +168,13 @@ public class HookList {
             } else if (SDK_INT <= 29) {
                 hooks.addAll(UnsignedApkSupport.legacyVerifier(),
                         "android.util.apk.ApkSignatureVerifier", "verify");
+                hooks.addAll(UnsignedApkSupport.legacyVerifier(),
+                        "android.util.apk.ApkSignatureVerifier", "verifyV1Signature");
             } else {
                 hooks.addAll(UnsignedApkSupport.modernVerifier(),
                         "android.util.apk.ApkSignatureVerifier", "verify");
+                hooks.addAll(UnsignedApkSupport.modernVerifier(),
+                        "android.util.apk.ApkSignatureVerifier", "verifyV1Signature");
                 if (SDK_INT >= 34) {
                     hooks.addAll(UnsignedApkSupport.modernVerifier(),
                             "android.content.pm.parsing.ParsingPackageUtils", "getSigningDetails");
