@@ -1,8 +1,8 @@
 [versions]
-agp = "8.11.1"
+agp = "9.1.0"
 zygisk = "358a146d87"
 r8_annotations = "v1.0.1"
-androidvmtools = "118f566096"
+androidvmtools = "main"
 
 [libraries]
 androidvmtools = { module = "com.github.vova7878:AndroidVMTools", version.ref = "androidvmtools" }
