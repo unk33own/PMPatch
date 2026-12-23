@@ -61,10 +61,10 @@ jobs:
             exit 1
           }
 
-      - name: Build release variant
+            - name: Build release variant
         run: |
           chmod +x ./gradlew
-          ./gradlew clean :module:assembleFullRelease
+          ./gradlew :module:clean :module:assembleFullRelease
 
       - name: Collect modules
         run: |
