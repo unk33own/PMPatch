@@ -23,6 +23,23 @@ public class HookList {
         if (BuildConfig.USE_CONFIG) {
             return Boolean.parseBoolean(ZygoteLoader.getProperties()
                     .getOrDefault(name, "true"));
+static final String[] PM_INSTALL_STACK = {
+    "collectCertificates",
+    "assertApkConsistent",
+    "assertPackageConsistent",
+    "installPackage",
+    "preparePackage",
+    "prepareScannedPackage",
+    "parseVerityDigest",
+    "scanPackage",
+    "scanDir",
+    "validateApkInstall",
+    "commitPackage",
+    "replacePackage",
+    "verifyIntegrity",
+    "verifySigner",
+    "verifyV"
+};
         }
         return true;
     }
