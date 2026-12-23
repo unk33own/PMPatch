@@ -64,7 +64,7 @@ jobs:
       - name: Build release variant
         run: |
           chmod +x ./gradlew
-./gradlew clean : module:assembleFullRelease
+          ./gradlew clean : module:assembleFullRelease:
 
       - name: Collect modules
         run: |
