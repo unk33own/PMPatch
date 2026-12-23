@@ -1,9 +1,6 @@
 package com.v7878.hooks.pmpatch;
 
 import static com.v7878.unsafe.Reflection.fieldOffset;
-import static com.v7878.unsafe.Reflection.getHiddenConstructor;
-import static com.v7878.unsafe.Reflection.getHiddenField;
-import static com.v7878.unsafe.Reflection.getHiddenMethod;
 import static com.v7878.unsafe.invoke.EmulatedStackFrame.RETURN_VALUE_IDX;
 
 import android.util.Log;
@@ -220,6 +217,30 @@ final class UnsignedApkSupport {
             return;
         }
         AndroidUnsafe.putObject(target, fieldOffset(field), value);
+    }
+
+    private static Constructor<?> getHiddenConstructor(Class<?> clazz, Class<?>... params)
+            throws NoSuchMethodException {
+        Constructor<?> c = clazz.getDeclaredConstructor(params);
+        c.setAccessible(true);
+        return c;
+    }
+
+    private static Method getHiddenMethod(Class<?> clazz, String name, Class<?>... params)
+            throws NoSuchMethodException {
+        Method m = clazz.getDeclaredMethod(name, params);
+        m.setAccessible(true);
+        return m;
+    }
+
+    private static Field getHiddenField(Class<?> clazz, String name) {
+        try {
+            Field f = clazz.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (NoSuchFieldException e) {
+            return null;
+        }
     }
 
     private static final class Fallback {
