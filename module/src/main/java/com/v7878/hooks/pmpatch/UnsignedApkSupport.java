@@ -21,15 +21,9 @@ import java.security.cert.CertificateFactory;
 import java.util.Base64;
 import java.util.List;
 
-/**
- * Supplies non-null signing metadata for unsigned APKs, but only while Package Manager is
- * processing an install. These hooks are installed in system_server, never in app processes.
- */
 final class UnsignedApkSupport {
     private static final int INSTALL_PARSE_FAILED_NO_CERTIFICATES = -103;
 
-    // Public self-signed certificate used only as stable package metadata. Its private key is not
-    // present in the module, and it is not used to validate or sign APK contents.
     private static final byte[] FALLBACK_CERTIFICATE = Base64.getDecoder().decode(
             "MIIDMDCCAhigAwIBAgIBATANBgkqhkiG9w0BAQsFADAoMSYwJAYDVQQDDB1QTVBhdGNoIFVuc2lnbmVkIEFQSyBmYW" +
             "xsYmFjazAgFw0wMDAxMDEwMDAwMDBaGA8yMTI2MTIzMTIzNTk1OVowKDEmMCQGA1UEAwwdUE1QYXRjaCBVbnNpZ25l" +
@@ -72,7 +66,22 @@ final class UnsignedApkSupport {
 
     static HookTransformer modernVerifier() {
         return (original, frame) -> {
-            Transformers.invokeExact(original, frame);
+            try {
+                Transformers.invokeExact(original, frame);
+            } catch (Throwable error) {
+                if (!isNoCertificatesException(error)
+                        || !HTF.isInStack(HookList.PM_INSTALL_STACK)) {
+                    throw error;
+                }
+                try {
+                    injectFallbackResult(frame);
+                    Log.w(Main.TAG, "PMPatch: recovered from exception by injecting fallback SigningDetails");
+                    return;
+                } catch (Throwable fallbackError) {
+                    Log.e(Main.TAG, "PMPatch: could not inject fallback after exception", fallbackError);
+                    throw error;
+                }
+            }
 
             Object result = frame.accessor().getReference(RETURN_VALUE_IDX);
             if (result == null) {
@@ -84,16 +93,9 @@ final class UnsignedApkSupport {
                         || !HTF.isInStack(HookList.PM_INSTALL_STACK)) {
                     return;
                 }
-                Object input = frame.accessor().getReference(0);
-                Class<?> parseInput = ClassUtils.sysClass(
-                        "android.content.pm.parsing.result.ParseInput");
-                Method success = getHiddenMethod(parseInput, "success", Object.class);
-                Object recovered = success.invoke(input, fallback().signingDetails);
-                frame.accessor().setValue(RETURN_VALUE_IDX, recovered);
+                injectFallbackResult(frame);
                 Log.w(Main.TAG, "PMPatch: providing fallback signing metadata for an unsigned APK");
             } catch (Throwable error) {
-                // Preserve the original framework result if the current Android build has a
-                // ParseInput implementation that differs from the supported interface.
                 Log.e(Main.TAG, "PMPatch: could not recover unsigned APK parse result", error);
             }
         };
@@ -118,6 +120,26 @@ final class UnsignedApkSupport {
                 }
             }
         };
+    }
+
+    private static void injectFallbackResult(Object frameObj) throws Throwable {
+        com.v7878.unsafe.invoke.EmulatedStackFrame frame =
+                (com.v7878.unsafe.invoke.EmulatedStackFrame) frameObj;
+        Object input = frame.accessor().getReference(0);
+        Class<?> parseInput = ClassUtils.sysClass(
+                "android.content.pm.parsing.result.ParseInput");
+        Method success = getHiddenMethod(parseInput, "success", Object.class);
+        Object recovered = success.invoke(input, fallback().signingDetails);
+        frame.accessor().setValue(RETURN_VALUE_IDX, recovered);
+    }
+
+    private static void injectFallbackResult(com.v7878.unsafe.invoke.EmulatedStackFrame frame) throws Throwable {
+        Object input = frame.accessor().getReference(0);
+        Class<?> parseInput = ClassUtils.sysClass(
+                "android.content.pm.parsing.result.ParseInput");
+        Method success = getHiddenMethod(parseInput, "success", Object.class);
+        Object recovered = success.invoke(input, fallback().signingDetails);
+        frame.accessor().setValue(RETURN_VALUE_IDX, recovered);
     }
 
     private static boolean isNoCertificatesResult(Object result) throws Throwable {
