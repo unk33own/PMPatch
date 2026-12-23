@@ -19,27 +19,28 @@ import com.v7878.zygisk.ZygoteLoader;
 import java.security.Signature;
 
 public class HookList {
+    static final String[] PM_INSTALL_STACK = {
+        "collectCertificates",
+        "assertApkConsistent",
+        "assertPackageConsistent",
+        "installPackage",
+        "preparePackage",
+        "prepareScannedPackage",
+        "parseVerityDigest",
+        "scanPackage",
+        "scanDir",
+        "validateApkInstall",
+        "commitPackage",
+        "replacePackage",
+        "verifyIntegrity",
+        "verifySigner",
+        "verifyV"
+    };
+
     private static boolean booleanProperty(String name) {
         if (BuildConfig.USE_CONFIG) {
             return Boolean.parseBoolean(ZygoteLoader.getProperties()
                     .getOrDefault(name, "true"));
-static final String[] PM_INSTALL_STACK = {
-    "collectCertificates",
-    "assertApkConsistent",
-    "assertPackageConsistent",
-    "installPackage",
-    "preparePackage",
-    "prepareScannedPackage",
-    "parseVerityDigest",
-    "scanPackage",
-    "scanDir",
-    "validateApkInstall",
-    "commitPackage",
-    "replacePackage",
-    "verifyIntegrity",
-    "verifySigner",
-    "verifyV"
-};
         }
         return true;
     }
