@@ -63,8 +63,8 @@ jobs:
 
       - name: Build release variant
         run: |
-          chmod +x ./
-gradlew clean assembleFullRelease
+          chmod +x ./gradlew
+./gradlew clean : module:assembleFullRelease
 
       - name: Collect modules
         run: |
