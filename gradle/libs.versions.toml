@@ -1,9 +1,8 @@
 [versions]
-agp = "9.1.0"
+agp = "8.11.1"
 zygisk = "358a146d87"
 r8_annotations = "v1.0.1"
-# Placeholder only: substituted by the source checkout in external/AndroidVMTools (see settings.gradle).
-androidvmtools = "main"
+androidvmtools = "118f566096"
 
 [libraries]
 androidvmtools = { module = "com.github.vova7878:AndroidVMTools", version.ref = "androidvmtools" }
