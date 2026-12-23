@@ -88,7 +88,7 @@ public class HookList {
     public static void initSystem(BulkHooker hooks) {
         if (BuildConfig.PATCH_3 && booleanProperty("PATCH_3")) {
             {
-                var impl = SDK_INT < 33 ? HTF.TRUE : HTF.constant(true, new String[]{"installPackagesLI", "preparePackageLI", "preparePackage"}, new String[]{"reconcilePackages"});
+                var impl = SDK_INT < 33 ? HTF.TRUE : HTF.constantByStackPrefix(true, new String[]{"installPackagesLI", "preparePackageLI", "preparePackage"}, new String[]{"reconcilePackages"});
                 if (SDK_INT >= 28) {
                     // 28 - >>
                     hooks.addAll(impl, "android.content.pm.PackageParser$SigningDetails", "checkCapability");
@@ -100,7 +100,7 @@ public class HookList {
             }
 
             if (SDK_INT < 33) {
-                HookTransformer compare = HTF.constant(SIGNATURE_MATCH, null, new String[]{"scanPackageLI"});
+                HookTransformer compare = HTF.constantByStackPrefix(SIGNATURE_MATCH, null, new String[]{"scanPackageLI"});
                 if (SDK_INT <= 27) {
                     // 26 - 27
                     hooks.addExact(compare, "com.android.server.pm.PackageManagerService", "compareSignatures", "int", "android.content.pm.Signature[]", "android.content.pm.Signature[]");
