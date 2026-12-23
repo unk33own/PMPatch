@@ -140,5 +140,8 @@ dependencies {
 }
 
 configurations.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute module('com.github.vova7878:R8Annotations') using module('io.github.vova7878:R8Annotations:v1.0.1')
+    }
     exclude group: 'com.github.vova7878', module: 'R8Annotations'
 }
