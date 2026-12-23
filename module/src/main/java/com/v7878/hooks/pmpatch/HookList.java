@@ -161,62 +161,20 @@ public class HookList {
             }
         }
 
-        // ---------------------------------------------------------------
-        // PATCH_4 (NEW, UNTESTED): swallow exceptions thrown while the
-        // framework is COLLECTING certificates from a completely unsigned
-        // APK (INSTALL_PARSE_FAILED_NO_CERTIFICATES / "Attempt to get
-        // length of null array"). PATCH_1..3 only neutralize signature
-        // *verification*, which runs AFTER this step, so they never fire
-        // for a zero-signature APK.
-        //
-        // This is a sketch, not a verified fix:
-        //  - The exact class/overloads of the certificate-collection entry
-        //    point differ across SDK 26-36 (PackageParser vs
-        //    ParsingPackageUtils vs ApkSignatureVerifier vs apksig's
-        //    ApkVerifier/ApkSigningBlockUtils).
-        //  - addAll() here matches ALL overloads by method name via regex
-        //    (see BulkHooker.addAll), so you do not have to get the exact
-        //    signature right - but you DO have to get the class name right
-        //    per SDK range, and you must check, on a per-SDK basis, what
-        //    the caller does with a null/empty return before assuming
-        //    "catch and continue" is actually safe there.
-        //  - Swallowing the exception only helps if the caller tolerates
-        //    a null/empty result. If it doesn't, you will trade one
-        //    exception for an NPE/ClassCastException a few frames further
-        //    up - test this on every SDK you ship for.
-        //  - This runs in system_server. A bug here can bootloop the
-        //    device. Test on an emulator snapshot you can roll back,
-        //    never on your only device.
-        // ---------------------------------------------------------------
         if (BuildConfig.PATCH_4 && booleanProperty("PATCH_4")) {
-            HookTransformer swallow_cert_collection_errors = (original, frame) -> {
-                HTF.printStackTrace(frame);
-                try {
-                    Transformers.invokeExact(original, frame);
-                } catch (Throwable th) {
-                    Log.w(TAG, "PATCH_4: suppressed exception while collecting certificates", th);
-                    var ret = frame.type().returnType();
-                    if (ret != void.class) {
-                        // Best-effort placeholder. Verify per-SDK whether the
-                        // caller null-checks, or whether you need to build a
-                        // real (even if empty) SigningDetails/Certificate[][]
-                        // instance instead - see the comment block above.
-                        frame.accessor().setValue(RETURN_VALUE_IDX, null);
-                    }
-                }
-            };
-
             if (SDK_INT <= 27) {
-                // 26 - 27: certificate collection lives on PackageParser itself.
-                hooks.addAll(swallow_cert_collection_errors, "android.content.pm.PackageParser", "collectCertificates");
-            } else if (SDK_INT <= 33) {
-                // 28 - 33: moved into the dedicated verifier class.
-                hooks.addAll(swallow_cert_collection_errors, "android.util.apk.ApkSignatureVerifier", "verify");
+                hooks.addAll(UnsignedApkSupport.legacyCollectCertificates(),
+                        "android.content.pm.PackageParser", "collectCertificates");
+            } else if (SDK_INT <= 29) {
+                hooks.addAll(UnsignedApkSupport.legacyVerifier(),
+                        "android.util.apk.ApkSignatureVerifier", "verify");
             } else {
-                // 34 - >>: parsing pipeline was refactored again; confirm the
-                // current class name for your target SDK before relying on this.
-                hooks.addAll(swallow_cert_collection_errors, "android.content.pm.parsing.ParsingPackageUtils", "getSigningDetails");
-                hooks.addAll(swallow_cert_collection_errors, "android.util.apk.ApkSignatureVerifier", "verify");
+                hooks.addAll(UnsignedApkSupport.modernVerifier(),
+                        "android.util.apk.ApkSignatureVerifier", "verify");
+                if (SDK_INT >= 34) {
+                    hooks.addAll(UnsignedApkSupport.modernVerifier(),
+                            "android.content.pm.parsing.ParsingPackageUtils", "getSigningDetails");
+                }
             }
         }
     }
